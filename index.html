@@ -1,0 +1,547 @@
+<!DOCTYPE html>
+<html lang="fa" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>اتاق کنترل تخصیص — طرح پنل مدیر</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Reem+Kufi:wght@500;600;700&family=Vazirmatn:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+:root{
+  --night:#0C1A23;      /* page */
+  --panel:#13232E;      /* panels, chart surface */
+  --line:#21394A;
+  --dot:#24404F;
+  --ink:#E7EFF3;
+  --mute:#8EA7B5;
+  --saffron:#FFB547;    /* live / now */
+  --good:#3DD68C;       /* reviewed */
+  --sent:#7FB8FF;       /* PDF sent */
+  --bad:#FF5A6E;        /* over the system share */
+  --tak:#338CED; --joft:#00A888; --transit:#9887EF;  /* validated on #13232E */
+  --kufi:"Reem Kufi","Vazirmatn",sans-serif;
+  --body:"Vazirmatn",system-ui,sans-serif;
+}
+*{box-sizing:border-box}
+html,body{margin:0;background:var(--night);color:var(--ink);font-family:var(--body);font-size:14px;line-height:1.6}
+button{font:inherit;color:inherit;cursor:pointer}
+:focus-visible{outline:2px solid var(--saffron);outline-offset:2px;border-radius:6px}
+.app{display:grid;grid-template-rows:64px 1fr 104px;height:100vh;min-height:860px}
+
+/* header */
+header{display:flex;align-items:center;gap:20px;padding:0 28px;border-bottom:1px solid var(--line)}
+header h1{font-family:var(--kufi);font-weight:700;font-size:22px;margin:0;letter-spacing:0}
+.live{display:inline-flex;align-items:center;gap:8px;color:var(--saffron);font-weight:600}
+.live i{width:9px;height:9px;border-radius:50%;background:var(--saffron);box-shadow:0 0 0 0 rgba(255,181,71,.6);animation:beat 1.6s infinite}
+@keyframes beat{0%{box-shadow:0 0 0 0 rgba(255,181,71,.55)}80%{box-shadow:0 0 0 10px rgba(255,181,71,0)}100%{box-shadow:0 0 0 0 rgba(255,181,71,0)}}
+.date{color:var(--mute)}
+.clock{font-family:var(--kufi);font-size:20px;font-weight:600;margin-inline-start:auto;font-variant-numeric:tabular-nums}
+.seg{display:flex;background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:3px}
+.seg button{border:0;background:transparent;padding:6px 16px;border-radius:9px;color:var(--mute);font-weight:600}
+.seg button[aria-pressed=true]{background:var(--ink);color:var(--night)}
+
+/* live layout */
+.stage{position:relative;overflow:hidden}
+.view{position:absolute;inset:0;transition:opacity .5s ease,transform .5s ease}
+.view[hidden]{display:block;opacity:0;pointer-events:none;transform:scale(.985)}
+.live-grid{display:grid;grid-template-columns:350px 1fr 390px;height:100%}
+.side{padding:22px 24px;overflow:auto;display:flex;flex-direction:column;gap:22px}
+.side.start{border-inline-end:1px solid var(--line)}
+.side.end{border-inline-start:1px solid var(--line)}
+h2{font-size:13px;font-weight:600;color:var(--mute);margin:0 0 10px}
+
+/* now block */
+.now .where{font-family:var(--kufi);font-size:52px;font-weight:700;line-height:1;color:var(--saffron);margin:6px 0 10px;transition:opacity .35s}
+.now-line{display:flex;align-items:baseline;gap:12px;flex-wrap:nowrap}
+.now-line .where{flex:none}
+.now p{margin:0;color:var(--ink);line-height:1.5}
+.now .sub{color:var(--mute)}
+.progress{display:grid;grid-template-columns:repeat(15,1fr);gap:3px;margin-top:6px}
+.progress span{height:22px;border-radius:4px;background:var(--line);transition:background .6s}
+.progress span[data-s=sent]{background:var(--sent)}
+.progress span[data-s=reviewed]{background:var(--good)}
+.progress span[data-s=now]{background:var(--saffron);animation:glow 1.6s infinite alternate}
+@keyframes glow{to{filter:brightness(1.35)}}
+.legend{display:flex;flex-wrap:wrap;gap:6px 14px;margin-top:10px;color:var(--mute);font-size:12px}
+.legend b{display:inline-block;width:10px;height:10px;border-radius:3px;margin-inline-end:6px;vertical-align:-1px}
+.big-count{font-family:var(--kufi);font-size:30px;font-weight:700}
+
+/* feed */
+.feed{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:2px}
+.feed li{display:grid;grid-template-columns:44px 1fr;gap:10px;padding:9px 10px;border-radius:10px;animation:drop .5s ease both}
+.feed li.new{background:rgba(255,181,71,.08)}
+.feed time{color:var(--mute);font-variant-numeric:tabular-nums;font-size:12px;padding-top:2px}
+.feed .flag{color:var(--bad);font-weight:600}
+@keyframes drop{from{opacity:0;transform:translateY(-10px)}to{opacity:1;transform:none}}
+
+/* map */
+.map-wrap{position:relative;display:grid;place-items:center;padding:10px}
+#map{width:100%;height:100%;max-height:calc(100vh - 190px)}
+.land{fill:var(--dot)}
+.border{fill:none;stroke:#3C6175;stroke-width:1.2}
+.route{fill:none;stroke-linecap:round}
+.route.idle{stroke:#2E4D5F;stroke-width:1.2;stroke-dasharray:2 6}
+.route.reviewed{stroke:var(--good);stroke-width:1.6;stroke-dasharray:3 7;animation:flow 1.6s linear infinite;opacity:.8}
+.route.sent{stroke:var(--sent);stroke-width:1.6;opacity:.75}
+.route.now{stroke:var(--saffron);stroke-width:2.6;stroke-dasharray:6 8;animation:flow-now .7s linear infinite;filter:drop-shadow(0 0 3px rgba(255,181,71,.7))}
+/* The offset of one cycle must be a whole number of dash periods (3+7 = 10, 6+8 = 14), or the dashes jump back each cycle (flicker). */
+@keyframes flow{to{stroke-dashoffset:-20}}
+@keyframes flow-now{to{stroke-dashoffset:-28}}
+.node{cursor:pointer}
+.node circle.core{stroke:var(--night);stroke-width:2}
+.node text{fill:var(--ink);font-size:13px;font-weight:600;paint-order:stroke;stroke:var(--night);stroke-width:4px}
+.node:hover text,.node:focus text{fill:var(--saffron)}
+.ring{fill:none;stroke:var(--saffron);stroke-width:2;transform-box:fill-box;transform-origin:center;animation:ring 2s ease-out infinite}
+.ring.b{animation-delay:1s}
+@keyframes ring{from{transform:scale(1);opacity:.9}to{transform:scale(4.2);opacity:0}}
+.hub text{fill:var(--mute);font-size:12px}
+.truck{fill:var(--sent)}
+.mark-bad{fill:var(--bad)}
+.map-note{position:absolute;bottom:14px;inset-inline-start:18px;color:var(--mute);font-size:12px}
+.map-key{position:absolute;top:14px;inset-inline-end:18px;display:flex;gap:14px;color:var(--mute);font-size:12px}
+.map-key b{display:inline-block;width:18px;height:3px;border-radius:2px;margin-inline-end:6px;vertical-align:3px}
+
+/* violations */
+.viol{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:8px}
+.viol button{width:100%;text-align:start;background:linear-gradient(90deg,rgba(255,90,110,.0),rgba(255,90,110,.10));border:1px solid rgba(255,90,110,.35);border-radius:12px;padding:10px 12px;display:grid;grid-template-columns:1fr auto;gap:2px 10px}
+.viol button:hover{border-color:var(--bad)}
+.viol .who{font-weight:600}
+.viol .item{color:var(--mute);font-size:12px;grid-column:1}
+.viol .nums{grid-row:1/3;grid-column:2;align-self:center;font-family:var(--kufi);font-size:22px;font-weight:700;white-space:nowrap}
+.viol .nums s{color:var(--mute);text-decoration:none;font-size:15px}
+.viol .nums em{font-style:normal;color:var(--bad)}
+.count-bad{display:inline-flex;align-items:center;gap:6px;color:var(--bad);font-weight:700}
+
+/* pdf list */
+.pdfs{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
+.pdfs button{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:0;overflow:hidden;text-align:start}
+.pdfs button:hover{border-color:var(--sent)}
+.thumb{height:64px;background:#F3F1EA;position:relative;padding:8px}
+.thumb::before{content:"";position:absolute;inset:10px 10px auto 10px;height:6px;background:#1D2B33;border-radius:2px;opacity:.8}
+.thumb::after{content:"";position:absolute;inset:22px 10px 8px 10px;background:repeating-linear-gradient(#C9CDD0 0 2px,transparent 2px 7px)}
+.pdfs span{display:block;padding:6px 8px 7px;font-size:12px}
+.pdfs small{color:var(--mute);display:block}
+
+/* ribbon */
+.ribbon{border-top:1px solid var(--line);display:grid;grid-template-columns:repeat(15,1fr);gap:8px;padding:14px 22px}
+.chip{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:8px 10px;text-align:start;display:flex;flex-direction:column;gap:6px;transition:border-color .3s,transform .3s}
+.chip:hover{transform:translateY(-2px)}
+.chip .n{font-weight:600;font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.chip .st{font-size:11px;color:var(--mute);display:flex;align-items:center;gap:4px}
+.chip .bar{height:4px;background:var(--line);border-radius:4px;overflow:hidden}
+.chip .bar i{display:block;height:100%;border-radius:4px;transform-origin:right;animation:grow 1.2s cubic-bezier(.2,.8,.2,1) both}
+@keyframes grow{from{transform:scaleX(0)}}
+.chip[data-s=now]{border-color:var(--saffron);box-shadow:0 0 0 1px var(--saffron),0 0 24px rgba(255,181,71,.18)}
+.chip[data-s=now] .st{color:var(--saffron)}
+.chip[data-s=reviewed] .st{color:var(--good)}
+.chip[data-s=sent] .st{color:var(--sent)}
+
+/* drawer */
+.scrim{position:fixed;inset:0;background:rgba(5,12,17,.55);opacity:0;pointer-events:none;transition:opacity .3s}
+.scrim.on{opacity:1;pointer-events:auto}
+.drawer{position:fixed;top:0;bottom:0;left:0;width:min(620px,94vw);background:var(--panel);border-inline-start:1px solid var(--line);transform:translateX(-102%);transition:transform .45s cubic-bezier(.2,.8,.2,1);display:flex;flex-direction:column;z-index:5}
+.drawer.on{transform:none}
+.drawer header{height:auto;padding:20px 24px;gap:14px}
+.drawer h3{font-family:var(--kufi);font-size:34px;margin:0;line-height:1}
+.drawer .close{margin-inline-start:auto;border:1px solid var(--line);background:transparent;border-radius:10px;padding:6px 12px}
+.drawer .body{padding:18px 24px 28px;overflow:auto;display:flex;flex-direction:column;gap:18px}
+.facts{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
+.facts div{background:var(--night);border-radius:10px;padding:10px 12px}
+.facts b{display:block;font-family:var(--kufi);font-size:22px}
+.facts small{color:var(--mute)}
+.changes{width:100%;border-collapse:collapse;font-size:13px}
+.changes th{color:var(--mute);font-weight:500;text-align:start;padding:6px 8px;border-bottom:1px solid var(--line)}
+.changes td{padding:7px 8px;border-bottom:1px solid var(--line);font-variant-numeric:tabular-nums}
+.changes tr.bad td{background:rgba(255,90,110,.08)}
+.changes .tag{color:var(--bad);font-weight:600;font-size:12px}
+.paper{background:#F6F4EE;color:#1B252B;border-radius:6px;padding:22px 22px 26px;box-shadow:0 18px 40px rgba(0,0,0,.35);transform-origin:top;animation:unfold .6s cubic-bezier(.2,.8,.2,1) both .15s;font-size:12px}
+@keyframes unfold{from{transform:perspective(900px) rotateX(-14deg) translateY(-8px);opacity:0}}
+.paper h4{margin:0 0 2px;font-size:15px}
+.paper .meta{color:#5D6A70;margin-bottom:12px}
+.paper table{width:100%;border-collapse:collapse}
+.paper th,.paper td{border:1px solid #C9CDD0;padding:4px 6px;text-align:start}
+.paper th{background:#E5E3DC}
+.paper-actions{display:flex;gap:10px}
+.btn{border:1px solid var(--line);background:var(--night);border-radius:10px;padding:8px 14px;font-weight:600}
+.btn.primary{background:var(--ink);color:var(--night);border-color:var(--ink)}
+
+/* monthly */
+.month{display:grid;grid-template-columns:1fr 1fr 1fr;grid-template-rows:auto 1fr;gap:0;height:100%}
+.kpi{padding:26px 30px;border-bottom:1px solid var(--line)}
+.kpi + .kpi{border-inline-start:1px solid var(--line)}
+.kpi b{display:block;font-family:var(--kufi);font-size:46px;line-height:1.1;font-weight:700;font-variant-numeric:tabular-nums}
+.kpi span{color:var(--mute)}
+.kpi .split{display:flex;gap:14px;margin-top:6px;font-size:13px;color:var(--mute)}
+.kpi .split i{display:inline-block;width:10px;height:10px;border-radius:3px;margin-inline-end:5px;vertical-align:-1px}
+.chart-area{grid-column:1/-1;padding:18px 30px 20px;display:flex;flex-direction:column;min-height:0}
+.chart-head{display:flex;align-items:center;gap:16px;margin-bottom:12px}
+.chart-head h2{margin:0;font-size:16px;color:var(--ink)}
+.chart-head .seg{margin-inline-start:auto}
+.chart-legend{display:flex;gap:16px;color:var(--mute);font-size:12px}
+.chart-legend i{display:inline-block;width:10px;height:10px;border-radius:3px;margin-inline-end:6px;vertical-align:-1px}
+.bars{flex:1;display:grid;grid-template-columns:repeat(15,1fr);gap:14px;align-items:end;border-bottom:1px solid var(--line);position:relative;min-height:0}
+.gridline{position:absolute;inset-inline:0;border-top:1px dashed #1E3442}
+.gridline span{position:absolute;inset-inline-end:100%;margin-inline-end:6px;top:-9px;color:var(--mute);font-size:11px}
+.col{position:relative;height:100%;display:flex;flex-direction:column;justify-content:flex-end;align-items:stretch;gap:2px;cursor:default}
+.col .s{border-radius:2px;transform-origin:bottom;animation:rise .9s cubic-bezier(.2,.8,.2,1) both}
+.col .s:first-child{border-radius:4px 4px 2px 2px}
+@keyframes rise{from{transform:scaleY(0)}}
+.col .tot{text-align:center;font-size:12px;color:var(--ink);font-weight:600;margin-bottom:4px}
+.names{display:grid;grid-template-columns:repeat(15,1fr);gap:14px;margin-top:8px;color:var(--mute);font-size:12px;text-align:center}
+.tip{position:fixed;pointer-events:none;background:#F6F4EE;color:#14202A;border-radius:10px;padding:9px 12px;font-size:12px;box-shadow:0 10px 30px rgba(0,0,0,.35);opacity:0;transition:opacity .12s;z-index:9;min-width:150px}
+.tip b{font-size:13px}
+.tip .r{display:flex;justify-content:space-between;gap:16px}
+.tbl{display:none;overflow:auto}
+.tbl table{width:100%;border-collapse:collapse;font-size:13px}
+.tbl th,.tbl td{padding:6px 10px;border-bottom:1px solid var(--line);text-align:start;font-variant-numeric:tabular-nums}
+.tbl th{color:var(--mute);font-weight:500}
+.show-table .bars,.show-table .names{display:none}
+.show-table .tbl{display:block}
+.sample{position:absolute;bottom:10px;inset-inline-end:30px;color:var(--mute);font-size:12px}
+
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+@media (max-width:1200px){
+  .app{height:auto}
+  .live-grid{grid-template-columns:1fr;height:auto}
+  .view{position:relative}
+  .view[hidden]{display:none}
+  .ribbon{grid-template-columns:repeat(5,1fr)}
+  .month{grid-template-columns:1fr}
+  .bars,.names{gap:4px}
+}
+</style>
+</head>
+<body>
+<div class="app">
+  <header>
+    <span class="live"><i></i>زنده</span>
+    <h1>اتاق کنترل تخصیص</h1>
+    <span class="date">سه‌شنبه ۲۵ آذر ۱۴۰۵ · فایل ۱۴۰۵.۰۹.۲۵</span>
+    <span class="clock" id="clock">۱۳:۴۲:۰۸</span>
+    <div class="seg" role="group" aria-label="نمای پنل">
+      <button id="tabLive" aria-pressed="true">امروز</button>
+      <button id="tabMonth" aria-pressed="false">آذر ماه</button>
+    </div>
+  </header>
+
+  <main class="stage">
+    <!-- LIVE -->
+    <section class="view" id="viewLive" aria-label="امروز">
+      <div class="live-grid">
+        <aside class="side start">
+          <div class="now">
+            <h2>کارشناس الان روی</h2>
+            <div class="now-line"><div class="where" id="nowName">اهواز</div><p><span id="nowDoing">بار را ویرایش می‌کند؛ ۳ تغییر هنوز ثبت نشده</span>، <span class="sub" id="nowSince">از ۴ دقیقه پیش</span></p></div>
+          </div>
+          <div>
+            <h2>شعبه‌های امروز</h2>
+            <div class="big-count"><span id="doneCount">۹</span> <span style="color:var(--mute);font-size:18px">از ۱۵ بررسی شد</span></div>
+            <div class="progress" id="progress" aria-hidden="true"></div>
+            <div class="legend">
+              <span><b style="background:var(--sent)"></b>PDF رفت</span>
+              <span><b style="background:var(--good)"></b>بررسی شد</span>
+              <span><b style="background:var(--saffron)"></b>الان</span>
+              <span><b style="background:var(--line)"></b>مانده</span>
+            </div>
+          </div>
+          <div>
+            <h2>کارهای کارشناس</h2>
+            <ul class="feed" id="feed" aria-live="polite"></ul>
+          </div>
+        </aside>
+
+        <div class="map-wrap">
+          <svg id="map" role="img" aria-label="نقشهٔ ارسال از انبار مرکزی به ۱۵ شعبه"></svg>
+          <div class="map-key">
+            <span><b style="background:var(--saffron)"></b>الان</span>
+            <span><b style="background:var(--good)"></b>بررسی شد</span>
+            <span><b style="background:var(--sent)"></b>PDF رفت، در راه</span>
+            <span><b style="background:#2E4D5F"></b>مانده</span>
+          </div>
+          <div class="map-note">روی هر شعبه بزنید تا بار و PDF آن باز شود</div>
+        </div>
+
+        <aside class="side end">
+          <div>
+            <h2>بیشتر از سهم سیستم <span class="count-bad" id="badCount">۳ مورد</span></h2>
+            <ul class="viol" id="viol"></ul>
+          </div>
+          <div>
+            <h2>PDFهای امروز</h2>
+            <ul class="pdfs" id="pdfs"></ul>
+          </div>
+        </aside>
+      </div>
+    </section>
+
+    <!-- MONTH -->
+    <section class="view" id="viewMonth" hidden aria-label="آذر ماه">
+      <div class="month">
+        <div class="kpi"><span>ماشین‌های فرستاده‌شده</span><b id="kTrips">۰</b>
+          <div class="split"><span><i style="background:var(--tak)"></i>تک <span id="kTak"></span></span><span><i style="background:var(--joft)"></i>جفت <span id="kJoft"></span></span><span><i style="background:var(--transit)"></i>ترانزیت <span id="kTr"></span></span></div></div>
+        <div class="kpi"><span>ارزش بار (میلیارد ریال)</span><b id="kRial">۰</b><div class="split">از ۱ تا ۲۵ آذر</div></div>
+        <div class="kpi"><span>وزن بار (تن)</span><b id="kTon">۰</b><div class="split">میانگین هر ماشین <span id="kAvg"></span> تن</div></div>
+        <div class="chart-area" id="chartArea">
+          <div class="chart-head">
+            <h2 id="chartTitle">ماشین‌های هر شعبه</h2>
+            <div class="chart-legend" id="chartLegend">
+              <span><i style="background:var(--tak)"></i>تک</span>
+              <span><i style="background:var(--joft)"></i>جفت</span>
+              <span><i style="background:var(--transit)"></i>ترانزیت</span>
+            </div>
+            <div class="seg" role="group" aria-label="معیار نمودار">
+              <button data-m="trips" aria-pressed="true">ماشین</button>
+              <button data-m="rial" aria-pressed="false">ارزش ریالی</button>
+              <button data-m="ton" aria-pressed="false">وزن</button>
+              <button id="tblBtn" aria-pressed="false">جدول</button>
+            </div>
+          </div>
+          <div class="bars" id="bars"></div>
+          <div class="names" id="names"></div>
+          <div class="tbl" id="tbl"></div>
+          <div class="sample">نمونهٔ طراحی: عددها ساختگی‌اند</div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <nav class="ribbon" id="ribbon" aria-label="شعبه‌ها"></nav>
+</div>
+
+<div class="scrim" id="scrim"></div>
+<aside class="drawer" id="drawer" aria-hidden="true" aria-label="جزئیات شعبه">
+  <header>
+    <h3 id="dName">اهواز</h3>
+    <span id="dState" class="live"></span>
+    <button class="close" id="dClose">بستن</button>
+  </header>
+  <div class="body">
+    <div class="facts">
+      <div><small>ماشین</small><b id="dVeh">جفت</b></div>
+      <div><small>پر شدن</small><b id="dFill">۱۰۰٪</b></div>
+      <div><small>کالا</small><b id="dItems">۵۶</b></div>
+    </div>
+    <div>
+      <h2>تغییرهای کارشناس نسبت به سیستم</h2>
+      <table class="changes"><thead><tr><th>کد</th><th>کالا</th><th>سیستم</th><th>کارشناس</th><th></th></tr></thead><tbody id="dChanges"></tbody></table>
+    </div>
+    <div>
+      <h2>PDF بارگیری</h2>
+      <div class="paper" id="paper"></div>
+    </div>
+    <div class="paper-actions"><button class="btn primary">باز کردن تمام‌صفحه</button><button class="btn">چاپ</button></div>
+  </div>
+</aside>
+<div class="tip" id="tip"></div>
+
+<script>
+const fa = n => String(n).replace(/\d/g, d => "۰۱۲۳۴۵۶۷۸۹"[d]).replace(/\./g, "٫");
+const faNum = n => fa(Math.round(n).toLocaleString("en-US").replace(/,/g, "٬"));
+const reduce = matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+/* ---------- data (sample) ---------- */
+const HUB = {name: "انبار مرکزی", lon: 51.05, lat: 35.42};
+const B = [
+  {n:"مشهد",lon:59.60,lat:36.30,v:"دو ترانزیت",s:"sent",f:100,t:"۱۰:۰۲"},
+  {n:"تهران",lon:51.55,lat:35.78,v:"شاتل",s:"reviewed",f:100},
+  {n:"اهواز",lon:48.67,lat:31.32,v:"جفت",s:"now",f:100},
+  {n:"بابلسر",lon:52.65,lat:36.70,v:"جفت",s:"sent",f:91,t:"۰۹:۴۱"},
+  {n:"بندرعباس",lon:56.27,lat:27.18,v:"جفت",s:"sent",f:90,t:"۰۹:۱۹"},
+  {n:"رشت",lon:49.58,lat:37.28,v:"جفت",s:"reviewed",f:66},
+  {n:"اصفهان",lon:51.67,lat:32.65,v:"جفت",s:"pending",f:60},
+  {n:"کرمانشاه",lon:47.07,lat:34.31,v:"جفت",s:"sent",f:55,t:"۰۹:۱۹"},
+  {n:"گرگان",lon:54.43,lat:36.84,v:"جفت",s:"reviewed",f:39},
+  {n:"شیراز",lon:52.58,lat:29.59,v:"جفت",s:"pending",f:31},
+  {n:"بوشهر",lon:50.83,lat:28.92,v:"جفت",s:"sent",f:29,t:"۰۹:۱۹"},
+  {n:"تبریز",lon:46.29,lat:38.08,v:"جفت",s:"pending",f:27},
+  {n:"کرمان",lon:57.08,lat:30.28,v:"جفت",s:"pending",f:24},
+  {n:"زاهدان",lon:60.86,lat:29.50,v:"جفت",s:"sent",f:22,t:"۰۹:۱۹"},
+  {n:"یزد",lon:54.37,lat:31.90,v:"جفت",s:"pending",f:6},
+];
+const VIOL = [
+  {b:"اهواز",code:"239",item:"دمنوش چای ترش ۲۰ عددی",sys:3,exp:8,at:"۱۳:۳۸"},
+  {b:"کرمانشاه",code:"1047",item:"انجیر خشک ۱۰۰ گرمی",sys:40,exp:90,at:"۰۹:۰۴"},
+  {b:"شیراز",code:"382",item:"عدس ۹۰۰ گرمی استند آپ",sys:5,exp:10,at:"۰۸:۵۱"},
+];
+const STATE_TXT = {sent:"PDF رفت",reviewed:"بررسی شد",now:"الان",pending:"مانده"};
+const ORDER = {now:0,reviewed:1,sent:2,pending:3};
+
+/* ---------- map ---------- */
+const IRAN = [[44.0,39.4],[44.8,39.7],[45.5,38.9],[46.5,38.9],[47.9,39.6],[48.3,39.0],[48.0,38.4],[48.9,38.4],[49.0,37.6],[50.2,37.4],[51.0,36.8],[52.5,36.7],[53.9,36.9],[54.0,37.4],[55.4,38.0],[57.2,38.3],[59.3,37.5],[60.4,36.6],[61.2,36.6],[61.1,35.3],[60.5,34.2],[60.9,33.5],[60.6,32.4],[60.9,31.5],[61.7,31.4],[61.8,30.8],[60.9,29.9],[61.4,29.3],[62.5,28.3],[62.8,27.3],[63.3,26.7],[61.8,26.2],[61.6,25.2],[59.6,25.4],[58.0,25.7],[57.3,25.9],[56.9,27.1],[56.3,27.2],[55.0,26.7],[53.5,26.8],[52.4,27.6],[51.4,27.9],[50.8,28.9],[50.1,30.1],[49.5,30.0],[48.9,30.4],[48.0,30.0],[48.0,30.5],[47.7,31.0],[47.7,32.0],[47.1,32.5],[46.1,33.0],[45.4,33.9],[45.6,34.6],[46.1,35.1],[45.4,35.9],[46.0,35.8],[44.8,37.2],[44.2,37.9],[44.4,38.3]];
+const S = 46, KX = Math.cos(32.5*Math.PI/180);
+const P = (lon,lat) => [(lon-43.6)*KX*S, (40.1-lat)*S];
+const svgNS = "http://www.w3.org/2000/svg";
+const map = document.getElementById("map");
+const [W,H] = [ (63.7-43.6)*KX*S, (40.1-24.8)*S ];
+map.setAttribute("viewBox", `0 0 ${W.toFixed(0)} ${H.toFixed(0)}`);
+const el = (tag, attrs={}, parent=map) => { const e = document.createElementNS(svgNS, tag); for (const k in attrs) e.setAttribute(k, attrs[k]); parent.appendChild(e); return e; };
+map.innerHTML = `<defs><filter id="glow" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="3" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter>
+<radialGradient id="halo"><stop offset="0" stop-color="#FFB547" stop-opacity=".28"/><stop offset="1" stop-color="#FFB547" stop-opacity="0"/></radialGradient></defs>`;
+
+function inside(x,y,poly){let c=false;for(let i=0,j=poly.length-1;i<poly.length;j=i++){const[xi,yi]=poly[i],[xj,yj]=poly[j];if(((yi>y)!=(yj>y))&&(x<(xj-xi)*(y-yi)/(yj-yi)+xi))c=!c}return c}
+const hub = P(HUB.lon,HUB.lat);
+const dots = el("g");
+for (let lon=44; lon<63.5; lon+=0.36) for (let lat=25.2; lat<39.8; lat+=0.36) {
+  if (!inside(lon,lat,IRAN)) continue;
+  const [x,y] = P(lon,lat), d = Math.hypot(x-hub[0], y-hub[1]);
+  const c = el("circle",{cx:x.toFixed(1),cy:y.toFixed(1),r:2.1,class:"land"},dots);
+  if (!reduce) c.animate([{opacity:0},{opacity:1}],{duration:500,delay:d*1.4,fill:"backwards"});
+}
+const border = el("path",{class:"border",d:"M"+IRAN.map(p=>P(...p).map(v=>v.toFixed(1)).join(",")).join("L")+"Z"});
+if (!reduce){const L=border.getTotalLength();border.style.strokeDasharray=L;border.animate([{strokeDashoffset:L},{strokeDashoffset:0}],{duration:1800,easing:"cubic-bezier(.4,0,.2,1)",fill:"forwards"});}
+
+const routes = el("g"), nodes = el("g");
+const haloE = el("circle",{r:70,fill:"url(#halo)"},routes);
+function curve(a,b){const mx=(a[0]+b[0])/2,my=(a[1]+b[1])/2,dx=b[0]-a[0],dy=b[1]-a[1],len=Math.hypot(dx,dy)||1;let nx=-dy/len,ny=dx/len;if(ny>0){nx=-nx;ny=-ny}const k=Math.min(len*.22,70);return `M${a[0].toFixed(1)},${a[1].toFixed(1)} Q${(mx+nx*k).toFixed(1)},${(my+ny*k).toFixed(1)} ${b[0].toFixed(1)},${b[1].toFixed(1)}`}
+const LABEL_SIDE = {"تهران":[10,-10],"بابلسر":[0,-14],"گرگان":[0,-14],"رشت":[0,-14],"بوشهر":[-12,16],"یزد":[0,20]};
+B.forEach((b,i) => {
+  const p = P(b.lon,b.lat);
+  b.p = p;
+  b.path = el("path",{d:curve(hub,p),class:"route "+(b.s==="pending"?"idle":b.s)},routes);
+  if (!reduce) { const L=b.path.getTotalLength(); b.path.animate([{strokeDasharray:`0 ${L}`},{strokeDasharray:`${L} 0`}],{duration:900,delay:900+i*90,easing:"cubic-bezier(.2,.8,.2,1)",fill:"backwards"}); }
+  const g = el("g",{class:"node",tabindex:0,role:"button","aria-label":`${b.n}، ${STATE_TXT[b.s]}`},nodes);
+  b.g = g;
+  const col = {sent:"var(--sent)",reviewed:"var(--good)",now:"var(--saffron)",pending:"#4A6B7D"}[b.s];
+  b.core = el("circle",{cx:p[0],cy:p[1],r:b.s==="now"?8:6,fill:col,class:"core"},g);
+  const off = LABEL_SIDE[b.n] || [0,-13];
+  el("text",{x:p[0]+off[0],y:p[1]+off[1],"text-anchor":"middle"},g).textContent = b.n;
+  if (VIOL.some(v=>v.b===b.n)) el("path",{d:`M${p[0]+9},${p[1]+3} l5,-5 l5,5 l-5,5z`,class:"mark-bad"},g);
+  if (!reduce) g.animate([{opacity:0,transform:"translateY(6px)"},{opacity:1,transform:"none"}],{duration:450,delay:1200+i*90,fill:"backwards"});
+  g.addEventListener("click",()=>openDrawer(b)); g.addEventListener("keydown",e=>{if(e.key==="Enter"||e.key===" "){e.preventDefault();openDrawer(b)}});
+});
+const hubG = el("g",{class:"hub"});
+el("rect",{x:hub[0]-7,y:hub[1]-7,width:14,height:14,rx:3,fill:"var(--ink)",transform:`rotate(45 ${hub[0]} ${hub[1]})`},hubG);
+el("text",{x:hub[0]+12,y:hub[1]+4,"text-anchor":"start"},hubG).textContent = "انبار مرکزی";
+
+let ringG;
+function markNow(b){
+  ringG?.remove();
+  ringG = el("g",{},nodes);
+  el("circle",{cx:b.p[0],cy:b.p[1],r:8,class:"ring"},ringG);
+  el("circle",{cx:b.p[0],cy:b.p[1],r:8,class:"ring b"},ringG);
+  haloE.setAttribute("cx",b.p[0]); haloE.setAttribute("cy",b.p[1]);
+}
+markNow(B.find(b=>b.s==="now"));
+
+/* trucks on sent routes */
+const trucks = B.filter(b=>b.s==="sent").map((b,i)=>({b,el:el("circle",{r:3.4,class:"truck"},routes),t:(i*.17)%1}));
+let last=performance.now();
+function tick(now){const dt=(now-last)/1000;last=now;for(const tr of trucks){tr.t=(tr.t+dt*.07)%1;const L=tr.b.path.getTotalLength(),pt=tr.b.path.getPointAtLength(L*tr.t);tr.el.setAttribute("cx",pt.x);tr.el.setAttribute("cy",pt.y);tr.el.setAttribute("opacity",Math.min(1,Math.sin(Math.PI*tr.t)*3))}requestAnimationFrame(tick)}
+if (!reduce) setTimeout(()=>requestAnimationFrame(t=>{last=t;tick(t)}),2200); else trucks.forEach(tr=>tr.el.remove());
+
+/* ---------- sides ---------- */
+function renderProgress(){
+  const sorted=[...B].sort((a,b)=>ORDER[a.s]-ORDER[b.s]);
+  const order=["sent","reviewed","now","pending"];
+  document.getElementById("progress").innerHTML=[...B].sort((a,b)=>order.indexOf(a.s)-order.indexOf(b.s)).map(b=>`<span data-s="${b.s}" title="${b.n}"></span>`).join("");
+  document.getElementById("doneCount").textContent=fa(B.filter(b=>b.s==="sent"||b.s==="reviewed").length);
+  document.getElementById("ribbon").innerHTML=sorted.map((b,i)=>`<button class="chip" data-s="${b.s}" data-n="${b.n}"><span class="n">${b.n}</span><span class="st">${b.s==="now"?"● ":b.s==="reviewed"?"✓ ":b.s==="sent"?"✉ ":"○ "}${STATE_TXT[b.s]}</span><span class="bar"><i style="width:${b.f}%;background:${{sent:"var(--sent)",reviewed:"var(--good)",now:"var(--saffron)",pending:"#4A6B7D"}[b.s]};animation-delay:${reduce?0:1.4+i*.05}s"></i></span></button>`).join("");
+  document.querySelectorAll(".chip").forEach(c=>c.onclick=()=>openDrawer(B.find(b=>b.n===c.dataset.n)));
+}
+renderProgress();
+document.getElementById("viol").innerHTML=VIOL.map(v=>`<li><button data-b="${v.b}"><span class="who">${v.b}، کد ${fa(v.code)}</span><span class="item">${v.item} · ساعت ${v.at}</span><span class="nums"><s>${fa(v.sys)}</s> ← <em>${fa(v.exp)}</em></span></button></li>`).join("");
+document.querySelectorAll(".viol button").forEach(btn=>btn.onclick=()=>openDrawer(B.find(b=>b.n===btn.dataset.b)));
+document.getElementById("pdfs").innerHTML=B.filter(b=>b.s==="sent").map(b=>`<li><button data-b="${b.n}"><div class="thumb"></div><span>${b.n}<small>ساعت ${b.t}</small></span></button></li>`).join("");
+document.querySelectorAll(".pdfs button").forEach(btn=>btn.onclick=()=>openDrawer(B.find(b=>b.n===btn.dataset.b)));
+
+const feed=document.getElementById("feed");
+const FEED0=[
+  ["۱۳:۳۸",'<span class="flag">کد ۲۳۹ اهواز: سیستم ۳، کارشناس ۸</span>'],
+  ["۱۳:۳۴","اهواز را باز کرد"],
+  ["۱۳:۳۱","گرگان: «بررسی شد»"],
+  ["۱۳:۱۲","رشت: کسری کامل؛ ۲ کالا کامل نشد"],
+  ["۱۰:۰۲","مشهد: PDF رفت"],
+];
+FEED0.forEach(([t,h],i)=>{const li=document.createElement("li");li.innerHTML=`<time>${t}</time><span>${h}</span>`;li.style.animationDelay=reduce?"0s":(1.6+i*.12)+"s";feed.appendChild(li)});
+const FEED_NEXT=[
+  ["۱۳:۴۳","اهواز: کد ۲۰۶ از ۸ به ۶"],
+  ["۱۳:۴۴","اهواز: «ثبت بار»؛ ۴ تغییر"],
+  ["۱۳:۴۵","اهواز: «بررسی شد»","done"],
+  ["۱۳:۴۵","شیراز را باز کرد","move"],
+];
+let fi=0;
+function pushFeed(){
+  if(fi>=FEED_NEXT.length)return;
+  const [t,h,act]=FEED_NEXT[fi++];
+  const li=document.createElement("li");li.className="new";li.innerHTML=`<time>${t}</time><span>${h}</span>`;
+  feed.prepend(li);setTimeout(()=>li.classList.remove("new"),4000);
+  while(feed.children.length>7)feed.lastChild.remove();
+  const ahvaz=B.find(b=>b.n==="اهواز"),shiraz=B.find(b=>b.n==="شیراز");
+  if(act==="done"){setState(ahvaz,"reviewed");document.getElementById("nowDoing").textContent="چیزی باز نیست";}
+  if(act==="move"){setState(shiraz,"now");markNow(shiraz);swapNow("شیراز","بار را بررسی می‌کند","همین الان");}
+  renderProgress();
+}
+function setState(b,s){b.s=s;b.path.setAttribute("class","route "+(s==="pending"?"idle":s));b.core.setAttribute("fill",{sent:"var(--sent)",reviewed:"var(--good)",now:"var(--saffron)",pending:"#4A6B7D"}[s]);b.core.setAttribute("r",s==="now"?8:6)}
+function swapNow(name,doing,since){const w=document.getElementById("nowName");w.style.opacity=0;setTimeout(()=>{w.textContent=name;document.getElementById("nowDoing").textContent=doing;document.getElementById("nowSince").textContent=since;w.style.opacity=1},350)}
+setInterval(pushFeed,6500);
+
+/* clock */
+let sec=13*3600+42*60+8;
+setInterval(()=>{sec++;const h=Math.floor(sec/3600),m=Math.floor(sec/60)%60,s=sec%60;document.getElementById("clock").textContent=fa([h,m,s].map(x=>String(x).padStart(2,"0")).join(":"))},1000);
+
+/* ---------- drawer ---------- */
+const drawer=document.getElementById("drawer"),scrim=document.getElementById("scrim");
+const ITEMS=[["452","برنج ۴٫۵ کیلویی",294,24],["460","برنج یک کیلویی",4091,120],["474","برنج ۲٫۲۶ کیلویی",3257,96],["206","تی‌بگ قرمز ۱۰۰ عددی",8,1],["207","تی‌بگ قرمز ۲۵ عددی",106,4],["239","دمنوش چای ترش ۲۰ عددی",8,1],["382","عدس ۹۰۰ گرمی",131,6],["1047","انجیر خشک ۱۰۰ گرمی",83,2]];
+function openDrawer(b){
+  document.getElementById("dName").textContent=b.n;
+  const st=document.getElementById("dState");st.innerHTML=`<i></i>${STATE_TXT[b.s]}`;st.style.color={sent:"var(--sent)",reviewed:"var(--good)",now:"var(--saffron)",pending:"var(--mute)"}[b.s];
+  document.getElementById("dVeh").textContent=b.v;
+  document.getElementById("dFill").textContent=fa(b.f)+"٪";
+  document.getElementById("dItems").textContent=fa(20+Math.round(b.f/2.4));
+  const v=VIOL.filter(x=>x.b===b.n);
+  const rows=[...v.map(x=>`<tr class="bad"><td>${fa(x.code)}</td><td>${x.item}</td><td>${fa(x.sys)}</td><td>${fa(x.exp)}</td><td class="tag">بیشتر از سهم</td></tr>`),
+    `<tr><td>۲۰۶</td><td>تی‌بگ قرمز ۱۰۰ عددی</td><td>۸</td><td>۶</td><td style="color:var(--mute)">کمتر</td></tr>`];
+  document.getElementById("dChanges").innerHTML=rows.join("");
+  document.getElementById("paper").innerHTML=`<h4>برگهٔ بارگیری روز جاری ۱۴۰۵.۰۹.۲۵</h4><div class="meta">شعبه ${b.n} · ماشین ${b.v} · ${b.s==="sent"?"ارسال‌شده ساعت "+b.t:"پیش‌نمایش؛ هنوز ارسال نشده"}</div>
+  <table><thead><tr><th>کد کالا</th><th>نام کالا</th><th>تعداد</th><th>پالت</th></tr></thead><tbody>${ITEMS.map(r=>`<tr><td>${fa(r[0])}${r[0]==="452"?"*":""}</td><td>${r[1]}</td><td>${faNum(r[2])}</td><td>${fa(r[3])}</td></tr>`).join("")}</tbody></table>`;
+  const p=document.getElementById("paper");p.style.animation="none";p.offsetHeight;p.style.animation="";
+  drawer.classList.add("on");scrim.classList.add("on");drawer.setAttribute("aria-hidden","false");document.getElementById("dClose").focus();
+}
+function closeDrawer(){drawer.classList.remove("on");scrim.classList.remove("on");drawer.setAttribute("aria-hidden","true")}
+document.getElementById("dClose").onclick=closeDrawer;scrim.onclick=closeDrawer;addEventListener("keydown",e=>{if(e.key==="Escape")closeDrawer()});
+
+/* ---------- month ---------- */
+const M = [
+  ["تهران",58,0,0,412,1310],["مشهد",0,9,22,298,960],["اهواز",2,19,0,176,588],["بابلسر",3,17,0,149,505],["بندرعباس",1,16,0,141,470],
+  ["رشت",4,14,0,128,431],["اصفهان",5,15,0,137,458],["کرمانشاه",6,12,0,104,362],["گرگان",3,9,0,82,281],["شیراز",4,13,0,121,402],
+  ["بوشهر",2,8,0,70,240],["تبریز",3,16,0,140,466],["کرمان",2,9,0,79,268],["زاهدان",1,8,0,72,245],["یزد",5,4,0,51,170]
+].map(([n,tak,joft,tr,rial,ton])=>({n,tak,joft,tr,rial,ton}));
+let metric="trips",tableOn=false;
+function countUp(id,to,dur=1100,dec=0){const e=document.getElementById(id),t0=performance.now();function f(t){const k=Math.min(1,(t-t0)/dur),v=to*(1-Math.pow(1-k,3));e.textContent=dec?fa(v.toFixed(dec)):faNum(v);if(k<1&&!reduce)requestAnimationFrame(f);else e.textContent=dec?fa(to.toFixed(dec)):faNum(to)}requestAnimationFrame(f)}
+function renderMonth(){
+  const tk=M.reduce((a,b)=>a+b.tak,0),jf=M.reduce((a,b)=>a+b.joft,0),tr=M.reduce((a,b)=>a+b.tr,0),rial=M.reduce((a,b)=>a+b.rial,0),ton=M.reduce((a,b)=>a+b.ton,0);
+  countUp("kTrips",tk+jf+tr);countUp("kRial",rial);countUp("kTon",ton);
+  document.getElementById("kTak").textContent=fa(tk);document.getElementById("kJoft").textContent=fa(jf);document.getElementById("kTr").textContent=fa(tr);
+  document.getElementById("kAvg").textContent=fa((ton/(tk+jf+tr)).toFixed(1));
+  drawBars();
+}
+function drawBars(){
+  const bars=document.getElementById("bars"),names=document.getElementById("names");
+  const val=r=>metric==="trips"?r.tak+r.joft+r.tr:r[metric];
+  const max=Math.max(...M.map(val)),step=metric==="trips"?20:metric==="rial"?100:400,top=Math.ceil(max/step)*step;
+  document.getElementById("chartTitle").textContent={trips:"ماشین‌های هر شعبه",rial:"ارزش بار هر شعبه (میلیارد ریال)",ton:"وزن بار هر شعبه (تن)"}[metric];
+  document.getElementById("chartLegend").style.visibility=metric==="trips"?"visible":"hidden";
+  let html="";for(let g=step;g<=top;g+=step)html+=`<div class="gridline" style="bottom:${g/top*100}%"><span>${fa(g)}</span></div>`;
+  html+=M.map((r,i)=>{const d=reduce?0:i*.04;const seg=(v,c,k)=>v?`<div class="s" style="height:calc(${v/top*100}% - 2px);background:${c};animation-delay:${d}s" data-k="${k}"></div>`:"";
+    const inner=metric==="trips"?seg(r.tr,"var(--transit)","ترانزیت")+seg(r.joft,"var(--joft)","جفت")+seg(r.tak,"var(--tak)","تک"):seg(r[metric],"var(--tak)",metric);
+    return `<div class="col" data-i="${i}"><div class="tot">${fa(val(r))}</div>${inner}</div>`}).join("");
+  bars.innerHTML=html;
+  names.innerHTML=M.map(r=>`<span>${r.n}</span>`).join("");
+  document.getElementById("tbl").innerHTML=`<table><thead><tr><th>شعبه</th><th>تک</th><th>جفت</th><th>ترانزیت</th><th>ارزش (میلیارد ریال)</th><th>وزن (تن)</th></tr></thead><tbody>${M.map(r=>`<tr><td>${r.n}</td><td>${fa(r.tak)}</td><td>${fa(r.joft)}</td><td>${fa(r.tr)}</td><td>${faNum(r.rial)}</td><td>${faNum(r.ton)}</td></tr>`).join("")}</tbody></table>`;
+  bars.querySelectorAll(".col").forEach(c=>{c.onmousemove=e=>showTip(e,M[c.dataset.i]);c.onmouseleave=()=>tip.style.opacity=0});
+}
+const tip=document.getElementById("tip");
+function showTip(e,r){tip.innerHTML=`<b>${r.n}</b><div class="r"><span>تک</span><span>${fa(r.tak)}</span></div><div class="r"><span>جفت</span><span>${fa(r.joft)}</span></div><div class="r"><span>ترانزیت</span><span>${fa(r.tr)}</span></div><div class="r"><span>ارزش</span><span>${faNum(r.rial)} میلیارد ریال</span></div><div class="r"><span>وزن</span><span>${faNum(r.ton)} تن</span></div>`;tip.style.opacity=1;tip.style.left=(e.clientX-tip.offsetWidth-14)+"px";tip.style.top=(e.clientY-20)+"px"}
+document.querySelectorAll("[data-m]").forEach(b=>b.onclick=()=>{metric=b.dataset.m;document.querySelectorAll("[data-m]").forEach(x=>x.setAttribute("aria-pressed",x===b));drawBars()});
+document.getElementById("tblBtn").onclick=e=>{tableOn=!tableOn;e.currentTarget.setAttribute("aria-pressed",tableOn);document.getElementById("chartArea").classList.toggle("show-table",tableOn)};
+
+/* tabs */
+const vL=document.getElementById("viewLive"),vM=document.getElementById("viewMonth"),tL=document.getElementById("tabLive"),tM=document.getElementById("tabMonth");
+tL.onclick=()=>{vL.hidden=false;vM.hidden=true;tL.setAttribute("aria-pressed",true);tM.setAttribute("aria-pressed",false)};
+tM.onclick=()=>{vL.hidden=true;vM.hidden=false;tL.setAttribute("aria-pressed",false);tM.setAttribute("aria-pressed",true);renderMonth()};
+function route(){const h=decodeURIComponent(location.hash.slice(1));closeDrawer();if(h==="month")tM.onclick();else{tL.onclick();const b=B.find(x=>x.n===h);if(b)setTimeout(()=>openDrawer(b),400)}}
+addEventListener("hashchange",route);if(location.hash)route();
+</script>
+</body>
+</html>
